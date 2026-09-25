@@ -1,0 +1,21 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "nyaya-check"
+version = "0.1.0a0"
+description = "Deterministic cause-of-action element-checker for Indian law. The law lives in code, not in a model."
+readme = "README.md"
+requires-python = ">=3.9"
+authors = [{ name = "Rushikesh R. Mahajan" }]
+keywords = ["legal", "india", "ni-act", "section-138", "cpc", "bnss", "bsa", "rules-as-code"]
+# Dependencies: NONE. The deterministic core is stdlib-only so it runs fully offline.
+dependencies = []
+
+
+[project.scripts]
+nyaya-check = "nyaya_check.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["nyaya_check*"]

@@ -1,0 +1,20 @@
+{
+  "_comment": "A clean s.138 case where every ingredient is satisfied -> MADE_OUT.",
+  "legally_enforceable_debt": true,
+  "cheque_drawn_by_accused": true,
+  "cheque_for_discharge_of_debt": true,
+  "cheque_amount": 500000,
+  "cheque_date": "2026-01-10",
+  "presentation_date": "2026-02-05",
+  "dishonoured": true,
+  "dishonour_reason": "insufficient_funds",
+  "dishonour_info_date": "2026-02-06",
+  "notice_sent": true,
+  "notice_date": "2026-02-20",
+  "notice_in_writing": true,
+  "notice_demanded_cheque_amount": true,
+  "notice_served_date": "2026-02-23",
+  "amount_paid_within_15_days": false,
+  "complainant_is_payee_or_holder": true,
+  "complaint_filing_date": "2026-03-20"
+}
