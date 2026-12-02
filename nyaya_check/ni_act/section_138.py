@@ -50,6 +50,12 @@ def _i1_debt(f: Section138Facts) -> IngredientResult:
 
 
 def _i2_cheque(f: Section138Facts) -> IngredientResult:
+    if f.cheque_amount is not None and f.cheque_amount <= 0:
+        return _ing("cheque", "Cheque drawn by accused to discharge the debt", Status.FAIL,
+                    "s.138, NI Act 1881", Burden.COMPLAINANT,
+                    f"Cheque amount ({f.cheque_amount}) must be positive — a s.138 cheque must be for a "
+                    f"sum of money greater than zero.",
+                    cure="Verify and supply the actual positive cheque amount.")
     if f.cheque_drawn_by_accused is None or f.cheque_for_discharge_of_debt is None:
         return _ing("cheque", "Cheque drawn by accused to discharge the debt", Status.UNKNOWN,
                     "s.138, NI Act 1881", Burden.COMPLAINANT,
@@ -71,6 +77,13 @@ def _i3_presentation(f: Section138Facts) -> IngredientResult:
     if f.cheque_date is None or f.presentation_date is None:
         return _ing("presentation", "Presented within the cheque's validity", Status.UNKNOWN,
                     statute, Burden.COMPLAINANT, "Cheque date or presentation date not supplied.")
+    if f.presentation_date < f.cheque_date:
+        return _ing("presentation", "Presented within the cheque's validity", Status.FAIL,
+                    statute, Burden.COMPLAINANT,
+                    f"Presentation date ({f.presentation_date.isoformat()}) predates the cheque date "
+                    f"({f.cheque_date.isoformat()}) — a cheque cannot be validly presented before the date it bears.",
+                    cure="Verify the cheque date and presentation date; a post-dated cheque is payable only "
+                         "on or after the date written on it.")
     validity_end = add_months(f.cheque_date, f.cheque_validity_months)
     if f.presentation_date <= validity_end:
         return _ing("presentation", "Presented within the cheque's validity", Status.PASS,
@@ -138,24 +151,32 @@ def _i5_notice(f: Section138Facts) -> IngredientResult:
         return _ing("notice", "Written demand within 30 days of dishonour-intimation", Status.FAIL,
                     statute, Burden.COMPLAINANT,
                     "The notice predates the dishonour-intimation — recheck the dates.", auth)
-    if not f.notice_in_writing:
+    if f.notice_in_writing is False:
         return _ing("notice", "Written demand within 30 days of dishonour-intimation", Status.FAIL,
                     statute, Burden.COMPLAINANT, "The demand must be in writing.", auth,
                     cure="Issue a written demand notice.")
-    if not f.notice_demanded_cheque_amount:
+    if f.notice_demanded_cheque_amount is False:
         return _ing("notice", "Written demand within 30 days of dishonour-intimation", Status.FAIL,
                     statute, Burden.COMPLAINANT,
                     "The notice must demand the cheque amount specifically.", auth,
                     cure="Reissue the notice demanding the exact cheque sum.")
-    if gap <= 30:
-        return _ing("notice", "Written demand within 30 days of dishonour-intimation", Status.PASS,
+    if gap > 30:
+        return _ing("notice", "Written demand within 30 days of dishonour-intimation", Status.FAIL,
                     statute, Burden.COMPLAINANT,
-                    f"Notice issued {gap} day(s) after intimation — within 30 days (day of receipt excluded).",
-                    auth)
-    return _ing("notice", "Written demand within 30 days of dishonour-intimation", Status.FAIL,
+                    f"Notice issued {gap} days after intimation — beyond the 30-day limit (proviso (b)).",
+                    auth, cure=repress_cure)
+    if f.notice_in_writing is None:
+        return _ing("notice", "Written demand within 30 days of dishonour-intimation", Status.UNKNOWN,
+                    statute, Burden.COMPLAINANT,
+                    "Not stated whether the demand notice was in writing.", auth)
+    if f.notice_demanded_cheque_amount is None:
+        return _ing("notice", "Written demand within 30 days of dishonour-intimation", Status.UNKNOWN,
+                    statute, Burden.COMPLAINANT,
+                    "Not stated whether the demand notice demanded the cheque amount specifically.", auth)
+    return _ing("notice", "Written demand within 30 days of dishonour-intimation", Status.PASS,
                 statute, Burden.COMPLAINANT,
-                f"Notice issued {gap} days after intimation — beyond the 30-day limit (proviso (b)).",
-                auth, cure=repress_cure)
+                f"Notice issued {gap} day(s) after intimation — within 30 days (day of receipt excluded).",
+                auth)
 
 
 def _i6_failure_to_pay(f: Section138Facts) -> IngredientResult:
@@ -183,20 +204,27 @@ def check_section_138(facts: Section138Facts) -> SectionResult:
     ]
 
     # --- procedure: cause of action + limitation + locus (BNSS kernel) ---
+    # On deemed service (notice_returned_unclaimed=True), notice_served_date must still
+    # be set to the deemed-service date (e.g. postal endorsement/return date) in order
+    # to compute the 15-day payment window and cause-of-action date; otherwise limitation
+    # remains UNKNOWN even when service PASSes under C.C. Alavi Haji.
     coa = None
     if f.notice_served_date is not None:
         pay_deadline = f.notice_served_date + timedelta(days=15)
         coa = pay_deadline + timedelta(days=1)  # offence completes on the 16th day
     ings.append(bnss.complaint_limitation_ingredient(
         cause_of_action_date=coa, filing_date=f.complaint_filing_date, window_months=1,
-        statute="s.142(b), NI Act 1881 (special 1-month limitation; overrides general s.514 BNSS)",
-        authority="Yogendra Pratap Singh v. Savitri Pandey, (2014) 10 SCC 713; proviso to s.142(b) (condonation)",
+        statute="s.142(1)(b), NI Act 1881 (special 1-month limitation; overrides general s.514 BNSS)",
+        authority="Yogendra Pratap Singh v. Savitri Pandey, (2014) 10 SCC 713; proviso to s.142(1)(b) (condonation)",
     ))
     ings.append(bnss.complainant_locus_ingredient(f.complainant_is_payee_or_holder))
 
     # --- evidence: service of notice (BSA kernel) ---
     ings.append(bsa.notice_service_presumption_ingredient(
-        notice_sent=f.notice_sent, notice_served_date=f.notice_served_date))
+        notice_sent=f.notice_sent,
+        notice_served_date=f.notice_served_date,
+        notice_returned_unclaimed=f.notice_returned_unclaimed,
+    ))
 
     if any(i.failed for i in ings):
         verdict = Verdict.NOT_MADE_OUT
@@ -213,4 +241,9 @@ def check_section_138(facts: Section138Facts) -> SectionResult:
         "This is decision-support, not legal advice. Verify every limb against the current statute and "
         "case law before acting.",
     ]
+    if f.notice_returned_unclaimed and f.notice_served_date is None:
+        notes.append(
+            "Deemed service (unclaimed): supply the deemed-service date (e.g. the postal endorsement or "
+            "return date) as notice_served_date to compute the 15-day payment window and cause-of-action date."
+        )
     return SectionResult(section="Section 138, NI Act 1881", verdict=verdict, ingredients=ings, notes=notes)

@@ -66,6 +66,10 @@ class TestOrder23Rule3Compromise(unittest.TestCase):
         r = cpc.check_order_23_rule_3_compromise(None)
         self.assertEqual(r.verdict, Verdict.NEEDS_INFO)
 
+    def test_lawful_writing_unknown_needs_info(self):
+        r = cpc.check_order_23_rule_3_compromise(True)
+        self.assertEqual(r.verdict, Verdict.NEEDS_INFO)
+
 
 class TestSection144Restitution(unittest.TestCase):
     def test_reversed_with_benefit_available(self):
@@ -86,6 +90,10 @@ class TestSection144Restitution(unittest.TestCase):
 
     def test_unknown(self):
         r = cpc.check_section_144_restitution(None)
+        self.assertEqual(r.verdict, Verdict.NEEDS_INFO)
+
+    def test_reversed_benefit_unknown_needs_info(self):
+        r = cpc.check_section_144_restitution(True)
         self.assertEqual(r.verdict, Verdict.NEEDS_INFO)
 
 

@@ -77,5 +77,9 @@ def electronic_record_certificate_ingredient(
                             "An electronic record is relied on but no s.63 certificate is on record — it is "
                             "inadmissible without it.",
                             authority=authority,
-                            cure="Obtain the two-part s.63 certificate (device owner + the prescribed authority) "
-                                 "with the hash of the record; file it with the document.")
+                            cure="Obtain the two-part s.63(4)(c) certificate signed by (i) a person in charge of "
+                                 "the computer or communication device or the management of the relevant activities "
+                                 "(whichever is appropriate) and (ii) an expert, with the hash of the record; "
+                                 "file it with the document. Note: where the device/record is with a third party "
+                                 "outside the party's possession or control, see Arjun Panditrao Khotkar on "
+                                 "summoning the certificate or seeking judicial exemption after diligent steps.")

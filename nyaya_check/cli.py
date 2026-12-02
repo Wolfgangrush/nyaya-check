@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import sys
 
 from .ni_act import Section138Facts, check_section_138
 from .types import SectionResult, Status
@@ -41,10 +42,15 @@ def main(argv=None) -> int:
     p.add_argument("--json", action="store_true", help="emit machine-readable JSON instead of a report")
     args = p.parse_args(argv)
 
-    with open(args.facts_json, "r", encoding="utf-8") as fh:
-        data = json.load(fh)
+    try:
+        with open(args.facts_json, "r", encoding="utf-8") as fh:
+            data = json.load(fh)
+        facts = Section138Facts.from_dict(data)
+    except (OSError, json.JSONDecodeError, TypeError, ValueError) as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
 
-    result = check_section_138(Section138Facts.from_dict(data))
+    result = check_section_138(facts)
     print(json.dumps(result.to_dict(), indent=2, ensure_ascii=False) if args.json
           else format_result(result))
     return 0

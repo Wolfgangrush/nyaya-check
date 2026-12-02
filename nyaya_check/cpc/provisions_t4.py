@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from typing import Optional
 
-from ..types import Burden, Status
+from ..types import Burden, SectionResult, Status
 from .provisions import _gate, _ing
 
 
@@ -101,10 +101,7 @@ def check_order_23_rule_3_compromise(
     statute = "Order 23 Rule 3, CPC 1908"
     title = "Compromise may be recorded"
 
-    if agreement_lawful_not_void_or_voidable is None:
-        ing = _ing("o23r3", title, Status.UNKNOWN, statute, Burden.COURT,
-                   "Need: is the agreement/compromise lawful — i.e. NOT void or voidable under the Indian Contract Act?", auth)
-    elif not agreement_lawful_not_void_or_voidable:
+    if agreement_lawful_not_void_or_voidable is False:
         ing = _ing("o23r3", title, Status.FAIL, statute, Burden.COURT,
                    "Not recordable — by the Explanation to Order 23 Rule 3, an agreement that is void or voidable under the Contract Act is NOT 'lawful'; the court must decide that question and decline to record it.", auth,
                    cure="Cure the vitiating factor (fraud, coercion, misrepresentation, mistake, unlawful object) or the compromise cannot be recorded; the court must apply its judicial mind to lawfulness, not record mechanically.")
@@ -112,6 +109,12 @@ def check_order_23_rule_3_compromise(
         ing = _ing("o23r3", title, Status.FAIL, statute, Burden.COURT,
                    "Not recordable — after the 1976 amendment the lawful agreement/compromise must be in writing and signed by the parties before it can be recorded under Order 23 Rule 3.", auth,
                    cure="Reduce the compromise to writing signed by the parties (or their authorised pleaders) before seeking to have it recorded.")
+    elif agreement_lawful_not_void_or_voidable is None:
+        ing = _ing("o23r3", title, Status.UNKNOWN, statute, Burden.COURT,
+                   "Need: is the agreement/compromise lawful — i.e. NOT void or voidable under the Indian Contract Act?", auth)
+    elif in_writing_and_signed_by_parties is None:
+        ing = _ing("o23r3", title, Status.UNKNOWN, statute, Burden.COURT,
+                   "The agreement is lawful — need: is it in writing and signed by the parties?", auth)
     else:
         ing = _ing("o23r3", title, Status.PASS, statute, Burden.COURT,
                    "Recordable — the agreement is lawful (not void/voidable) and in writing signed by the parties; the court may record the compromise and pass a decree in accordance with it.", auth)
@@ -136,10 +139,7 @@ def check_section_144_restitution(
     statute = "s.144, CPC 1908"
     title = "Restitution available"
 
-    if earlier_order_or_decree_varied_or_reversed is None:
-        ing = _ing("s144", title, Status.UNKNOWN, statute, Burden.COMPLAINANT,
-                   "Need: has a decree or order, under which a benefit was received, since been varied or reversed?", auth)
-    elif not earlier_order_or_decree_varied_or_reversed:
+    if earlier_order_or_decree_varied_or_reversed is False:
         ing = _ing("s144", title, Status.FAIL, statute, Burden.COMPLAINANT,
                    "Not attracted — s.144 restitution presupposes a decree or order that has been varied or reversed; absent that, there is nothing to restore.", auth,
                    cure="Restitution lies once (and only once) the order conferring the benefit is set aside or modified.")
@@ -147,6 +147,12 @@ def check_section_144_restitution(
         ing = _ing("s144", title, Status.FAIL, statute, Burden.COMPLAINANT,
                    "Not attracted — the order has been reversed, but no benefit was received under it that calls for restoration.", auth,
                    cure="Identify the benefit (money, possession, mesne profits, interest) actually obtained under the reversed order.")
+    elif earlier_order_or_decree_varied_or_reversed is None:
+        ing = _ing("s144", title, Status.UNKNOWN, statute, Burden.COMPLAINANT,
+                   "Need: has a decree or order, under which a benefit was received, since been varied or reversed?", auth)
+    elif party_received_benefit_under_that_order is None:
+        ing = _ing("s144", title, Status.UNKNOWN, statute, Burden.COMPLAINANT,
+                   "The earlier order/decree was varied or reversed — need: did the party receive a benefit under that order?", auth)
     else:
         ing = _ing("s144", title, Status.PASS, statute, Burden.COMPLAINANT,
                    "Available — on the reversal/variation of the order the court shall, so far as may be, place the parties in the position they would have occupied but for it; the party who benefited must make restitution. Actus curiae neminem gravabit — no one shall suffer for an act of the court.", auth)

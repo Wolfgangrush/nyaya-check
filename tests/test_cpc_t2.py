@@ -65,6 +65,9 @@ class TestOrder1Rule10Party(unittest.TestCase):
         r = cpc.check_order_1_rule_10_party(None, None)
         self.assertEqual(r.verdict, Verdict.NEEDS_INFO)
 
+    def test_not_necessary_proper_unknown_needs_info(self):
+        self.assertEqual(cpc.check_order_1_rule_10_party(False).verdict, Verdict.NEEDS_INFO)
+
 
 class TestOrder2Rule2Splitting(unittest.TestCase):
     def test_same_coa_omitted_no_leave_barred(self):
@@ -86,6 +89,13 @@ class TestOrder2Rule2Splitting(unittest.TestCase):
     def test_unknown(self):
         r = cpc.check_order_2_rule_2_splitting(None)
         self.assertEqual(r.verdict, Verdict.NEEDS_INFO)
+
+    def test_same_coa_missing_secondary_facts_needs_info(self):
+        self.assertEqual(cpc.check_order_2_rule_2_splitting(True).verdict, Verdict.NEEDS_INFO)
+        self.assertEqual(cpc.check_order_2_rule_2_splitting(True, True).verdict, Verdict.NEEDS_INFO)
+
+    def test_same_coa_no_relief_omitted_not_barred(self):
+        self.assertEqual(cpc.check_order_2_rule_2_splitting(True, False).verdict, Verdict.MADE_OUT)
 
 
 class TestOrder8Rule1WrittenStatement(unittest.TestCase):
@@ -133,8 +143,20 @@ class TestFirstAppealSection96(unittest.TestCase):
 
     def test_small_cause_below_limit_barred(self):
         r = cpc.check_first_appeal_section_96(
-            decree_is_appealable=True, below_small_cause_pecuniary_limit=True)
+            decree_is_appealable=True, below_small_cause_pecuniary_limit=True,
+            question_of_law=False)
         self.assertEqual(r.verdict, Verdict.NOT_MADE_OUT)
+
+    def test_small_cause_below_limit_question_of_law_unknown_needs_info(self):
+        r = cpc.check_first_appeal_section_96(
+            decree_is_appealable=True, below_small_cause_pecuniary_limit=True)
+        self.assertEqual(r.verdict, Verdict.NEEDS_INFO)
+
+    def test_small_cause_below_limit_question_of_law_lies(self):
+        r = cpc.check_first_appeal_section_96(
+            decree_is_appealable=True, below_small_cause_pecuniary_limit=True,
+            question_of_law=True)
+        self.assertEqual(r.verdict, Verdict.MADE_OUT)
 
     def test_no_decree_barred(self):
         r = cpc.check_first_appeal_section_96(decree_is_appealable=False)
@@ -161,6 +183,10 @@ class TestSection151InherentPowers(unittest.TestCase):
 
     def test_unknown(self):
         r = cpc.check_section_151_inherent_powers(None)
+        self.assertEqual(r.verdict, Verdict.NEEDS_INFO)
+
+    def test_bona_fide_unknown_needs_info(self):
+        r = cpc.check_section_151_inherent_powers(False, True)
         self.assertEqual(r.verdict, Verdict.NEEDS_INFO)
 
 

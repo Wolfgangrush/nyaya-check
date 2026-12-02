@@ -18,7 +18,12 @@ from .core import bnss, bsa
 from . import cpc
 from .ni_act import Section138Facts, check_section_138
 
-__version__ = "0.6.0"
+try:
+    from importlib.metadata import PackageNotFoundError, version as _pkg_version
+
+    __version__ = _pkg_version("nyaya-check")
+except PackageNotFoundError:
+    __version__ = "0.1.0a0"
 
 __all__ = [
     "Burden", "IngredientResult", "SectionResult", "Status", "Verdict",

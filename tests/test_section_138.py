@@ -1,7 +1,7 @@
 """Tests for the Section 138 NI Act module. Stdlib unittest — zero install."""
 import unittest
 
-from nyaya_check import Section138Facts, Verdict, check_section_138
+from nyaya_check import Section138Facts, Status, Verdict, check_section_138
 
 
 def good_facts() -> dict:
@@ -64,11 +64,46 @@ class TestNotice(unittest.TestCase):
         r = run({"notice_sent": False})
         self.assertTrue(ingredient(r, "notice").failed)
 
+    def test_notice_not_in_writing_fails(self):
+        r = run({"notice_in_writing": False})
+        self.assertTrue(ingredient(r, "notice").failed)
+
+    def test_notice_did_not_demand_cheque_amount_fails(self):
+        r = run({"notice_demanded_cheque_amount": False})
+        self.assertTrue(ingredient(r, "notice").failed)
+
+    def test_negative_notice_gap_fails(self):
+        r = run({"notice_date": "2026-02-01"})  # before dishonour_info_date (2026-02-06)
+        self.assertTrue(ingredient(r, "notice").failed)
+
+    def test_notice_writing_or_amount_none_unknown(self):
+        for field in ("notice_in_writing", "notice_demanded_cheque_amount"):
+            r = run({field: None})
+            self.assertEqual(r.verdict, Verdict.NEEDS_INFO)
+            self.assertEqual(ingredient(r, "notice").status, Status.UNKNOWN)
+
 
 class TestSubstantiveIngredients(unittest.TestCase):
     def test_stale_presentation_fails(self):
         r = run({"presentation_date": "2026-05-01"})  # after 3-month validity
         self.assertTrue(ingredient(r, "presentation").failed)
+
+    def test_premature_presentation_before_cheque_date_fails(self):
+        r = run({"presentation_date": "2026-01-05"})  # before cheque_date (2026-01-10)
+        self.assertTrue(ingredient(r, "presentation").failed)
+
+    def test_cheque_not_drawn_by_accused_fails(self):
+        r = run({"cheque_drawn_by_accused": False})
+        self.assertTrue(ingredient(r, "cheque").failed)
+
+    def test_cheque_not_for_debt_fails(self):
+        r = run({"cheque_for_discharge_of_debt": False})
+        self.assertTrue(ingredient(r, "cheque").failed)
+
+    def test_non_positive_cheque_amount_fails(self):
+        for bad_amt in (0, -500):
+            r = run({"cheque_amount": bad_amt})
+            self.assertTrue(ingredient(r, "cheque").failed)
 
     def test_cheque_honoured_fails(self):
         r = run({"dishonoured": False})
@@ -107,14 +142,45 @@ class TestProcedure(unittest.TestCase):
         r = run({"complainant_is_payee_or_holder": False})
         self.assertTrue(ingredient(r, "locus").failed)
 
+    def test_notice_returned_unclaimed_passes_service_and_notes_coa(self):
+        r = run({"notice_served_date": None, "notice_returned_unclaimed": True})
+        self.assertEqual(ingredient(r, "service").status, Status.PASS)
+        self.assertTrue(ingredient(r, "limitation").unknown)
+        self.assertTrue(any("Deemed service" in n for n in r.notes))
+
 
 class TestUnknowns(unittest.TestCase):
+    def test_defaults_are_none(self):
+        f = Section138Facts()
+        self.assertIsNone(f.notice_in_writing)
+        self.assertIsNone(f.notice_demanded_cheque_amount)
+        self.assertIsNone(f.complainant_is_payee_or_holder)
+        self.assertIsNone(f.notice_returned_unclaimed)
+
     def test_missing_debt_needs_info(self):
         d = good_facts()
         del d["legally_enforceable_debt"]
         r = check_section_138(Section138Facts.from_dict(d))
         self.assertEqual(r.verdict, Verdict.NEEDS_INFO)
         self.assertTrue(ingredient(r, "debt").unknown)
+
+
+class TestFactsValidation(unittest.TestCase):
+    def test_comment_key_allowed(self):
+        f = Section138Facts.from_dict({"_comment": "demo", "dishonoured": True})
+        self.assertTrue(f.dishonoured)
+
+    def test_unknown_key_rejected(self):
+        with self.assertRaises(ValueError):
+            Section138Facts.from_dict({"unexpected_key": True})
+
+    def test_invalid_field_types_rejected(self):
+        with self.assertRaises(TypeError):
+            Section138Facts.from_dict({"legally_enforceable_debt": "yes"})
+        with self.assertRaises(TypeError):
+            Section138Facts.from_dict({"cheque_amount": True})
+        with self.assertRaises(TypeError):
+            Section138Facts.from_dict({"dishonour_reason": 123})
 
 
 if __name__ == "__main__":

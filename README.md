@@ -11,7 +11,7 @@
 A law library tells you what a law *says*. NYAYA-CHECK tells you whether **your case actually satisfies that law** — point by point. You give it the facts; it walks the legal test, ticks the boxes that are met, flags the box that is missing, says who has to prove what, and tells you how to cure a gap. Because the legal tests live in **code, not in an AI**, the answer is auditable and never made-up.
 
 **How it works, in three steps:**
-1. You give it the facts of your matter (e.g. a cheque-bounce under s.138, a civil suit).
+1. You give it the facts of your matter (e.g. a cheque-bounce under s.138 via the CLI or Python API, or a civil-suit gate via the Python API `nyaya_check.cpc`).
 2. NYAYA-CHECK runs the statutory test for that cause of action — each required ingredient, the burden of proof, the limitation period.
 3. It returns a verdict: which limbs are satisfied, which is missing, and the fix path.
 
@@ -28,7 +28,7 @@ NYAYA-CHECK is a **checker**. It is the litigation cousin of the `dpdp-law-to-co
 
 ## AI reads, code decides
 
-The deterministic core (`nyaya_check.core`, `nyaya_check.ni_act`) imports **no AI and makes no network call** — it runs fully offline. An *optional, local* fact-extractor (`nyaya_check.extract`) can read a messy paragraph into structured facts, but it **only extracts facts; it never rules on the law**, and the tool shows the extracted facts back to you for confirmation before checking. No client data has to leave the machine — sovereign by construction.
+The deterministic core (`nyaya_check.core`, `nyaya_check.ni_act`, `nyaya_check.cpc`) imports **no AI and makes no network call** — it runs fully offline. An *optional, local* fact-extractor library interface (`nyaya_check.extract`) can read a messy paragraph into `Section138Facts`, but it **only extracts facts; it never rules on the law**, and callers should display the extracted facts back for user confirmation before passing them to `check_section_138`. (The CLI `nyaya_check.cli` currently accepts Section 138 JSON inputs directly and does not invoke the extractor or CPC checks.) No client data has to leave the machine — sovereign by construction.
 
 ## Architecture — three core codes as the kernel
 
@@ -40,6 +40,10 @@ nyaya_check/
     cpc.py         # Code of Civil Procedure 1908      -> civil gate (Order 7 Rule 11)
     bnss.py        # Bharatiya Nagarik Suraksha Sanhita -> criminal procedure (complaint, limitation, locus)
     bsa.py         # Bharatiya Sakshya Adhiniyam 2023    -> evidence (presumptions, s.63 electronic records)
+  cpc/             # full-Code CPC checker package (25 encoded provisions + coverage ledger)
+    provisions.py  # tranche 1: s.9, s.10, s.11, ss.15-20, s.80, O.39 R.1-2
+    provisions_t2.py .. provisions_t5.py  # tranches 2-5: pleadings, appeals, execution, receiver, interest
+    structure.py   # PARTS, ORDERS, COVERAGE ledger, coverage_summary()
   ni_act/          # first substantive module
     section_138.py # cheque bounce — plugs into bnss + bsa
   extract.py       # the optional, local AI boundary (reads facts; never rules)
@@ -76,6 +80,17 @@ for i in result.ingredients:
     print(i.status.value, i.title, "->", i.cure or "")
 ```
 
+```python
+from nyaya_check import cpc
+
+print(cpc.coverage_summary())
+res = cpc.check_section_9_jurisdiction(
+    suit_of_civil_nature=True,
+    cognizance_expressly_or_impliedly_barred=False,
+)
+print(res.summary())
+```
+
 ## Section 138 ingredients encoded
 
 | # | Ingredient | Anchor |
@@ -99,10 +114,10 @@ No third-party dependency required.
 
 ## Status & roadmap
 
-- **v0.1.0-alpha** — kernel scaffold (CPC O.7 R.11, BNSS, BSA s.63) + first module (s.138 NI Act).
+- **v0.1.0a0** — kernel scaffold (CPC O.7 R.11, BNSS, BSA s.63), 25 encoded CPC provisions across `nyaya_check.cpc` (tracked in `cpc.COVERAGE`), and the s.138 NI Act module.
 - Next modules: civil money-suit / eviction (CPC gate), more BNS offences (BNSS), and the standalone **s.63 BSA evidence-integrity** tool (grows out of `core/bsa.py`).
 
-## Notices (pending decision)
+## Notices
 
 - **Brand:** ships under the **Vidhi Likhit** family (new work).
 - **License:** MIT — free to use, modify and redistribute. See `LICENSE`.

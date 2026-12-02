@@ -17,6 +17,9 @@ class TestSection9(unittest.TestCase):
     def test_unknown(self):
         self.assertEqual(cpc.check_section_9_jurisdiction(None).verdict, Verdict.NEEDS_INFO)
 
+    def test_barred_unknown_needs_info(self):
+        self.assertEqual(cpc.check_section_9_jurisdiction(True).verdict, Verdict.NEEDS_INFO)
+
 
 class TestSection10(unittest.TestCase):
     def test_all_three_stays_trial(self):
@@ -45,6 +48,13 @@ class TestSection11(unittest.TestCase):
         r = cpc.check_section_11_res_judicata(True, False, True, might_and_ought_to_have_been_raised=False)
         self.assertEqual(r.verdict, Verdict.MADE_OUT)
 
+    def test_issue_and_might_and_ought_unknown_needs_info(self):
+        self.assertEqual(cpc.check_section_11_res_judicata(True, None, True, None).verdict, Verdict.NEEDS_INFO)
+        self.assertEqual(cpc.check_section_11_res_judicata(True, False, True, None).verdict, Verdict.NEEDS_INFO)
+
+    def test_different_parties_not_barred(self):
+        self.assertEqual(cpc.check_section_11_res_judicata(False, None, True, None).verdict, Verdict.MADE_OUT)
+
 
 class TestPlaceOfSuing(unittest.TestCase):
     def test_immovable_wrong_court_blocks(self):
@@ -69,6 +79,10 @@ class TestSection80(unittest.TestCase):
     def test_not_against_govt_clears(self):
         r = cpc.check_section_80_notice(False)
         self.assertEqual(r.verdict, Verdict.MADE_OUT)
+
+    def test_govt_notice_unknown_needs_info(self):
+        self.assertEqual(cpc.check_section_80_notice(True).verdict, Verdict.NEEDS_INFO)
+        self.assertEqual(cpc.check_section_80_notice(True, valid_notice_served=False).verdict, Verdict.NEEDS_INFO)
 
 
 class TestOrder39(unittest.TestCase):

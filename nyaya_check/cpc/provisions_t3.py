@@ -11,7 +11,7 @@ from __future__ import annotations
 
 from typing import Optional
 
-from ..types import Burden, Status
+from ..types import Burden, SectionResult, Status
 from .provisions import _gate, _ing
 
 
@@ -30,14 +30,14 @@ def check_order_9_rule_13_set_aside_ex_parte(
     statute = "Order 9 Rule 13, CPC 1908"
     title = "Ex-parte decree liable to be set aside"
 
-    if summons_duly_served is None and prevented_by_sufficient_cause is None:
-        ing = _ing("o9r13", title, Status.UNKNOWN, statute, Burden.COMPLAINANT,
-                   "Need: was the summons duly served, and/or was the defendant prevented by sufficient cause from appearing?", auth)
-    elif summons_duly_served is False:
+    if summons_duly_served is False:
         # Not duly served — but the proviso blocks set-aside on MERE irregularity if the
         # defendant had notice and sufficient time to appear.
         if had_notice_and_time_despite_irregularity:
-            if prevented_by_sufficient_cause:
+            if prevented_by_sufficient_cause is None:
+                ing = _ing("o9r13", title, Status.UNKNOWN, statute, Burden.COMPLAINANT,
+                           "Service was irregular though defendant had notice and time — need: was the defendant prevented by sufficient cause from appearing?", auth)
+            elif prevented_by_sufficient_cause:
                 ing = _ing("o9r13", title, Status.PASS, statute, Burden.COMPLAINANT,
                            "Though service was irregular, the decree is set aside because the defendant was also prevented by sufficient cause from appearing.", auth)
             else:
@@ -47,6 +47,13 @@ def check_order_9_rule_13_set_aside_ex_parte(
         else:
             ing = _ing("o9r13", title, Status.PASS, statute, Burden.COMPLAINANT,
                        "Summons was not duly served — the ex-parte decree is liable to be set aside on the first limb of Order 9 Rule 13.", auth)
+    elif summons_duly_served is None:
+        if prevented_by_sufficient_cause:
+            ing = _ing("o9r13", title, Status.PASS, statute, Burden.COMPLAINANT,
+                       "Sufficient cause shown — the ex-parte decree may be set aside on the second limb of Order 9 Rule 13.", auth)
+        else:
+            ing = _ing("o9r13", title, Status.UNKNOWN, statute, Burden.COMPLAINANT,
+                       "Need: was the summons duly served, and/or was the defendant prevented by sufficient cause from appearing?", auth)
     else:
         # Duly served — the only route is sufficient cause for non-appearance.
         if prevented_by_sufficient_cause is None:
@@ -81,10 +88,7 @@ def check_order_37_leave_to_defend(
     statute = "Order 37 Rule 3, CPC 1908"
     title = "Leave to defend the summary suit"
 
-    if discloses_real_or_triable_defence is None and defence_frivolous_or_sham is None:
-        ing = _ing("o37", title, Status.UNKNOWN, statute, Burden.ACCUSED,
-                   "Need: does the defence disclose a real/triable issue, or is it frivolous/sham, or merely plausible-but-improbable?", auth)
-    elif defence_frivolous_or_sham:
+    if defence_frivolous_or_sham:
         ing = _ing("o37", title, Status.FAIL, statute, Burden.ACCUSED,
                    "Leave refused — where the defence is frivolous, vexatious or a sham (no real defence; facts effectively admitted), the plaintiff is entitled to judgment.", auth,
                    cure="A frivolous/sham defence gets no leave; surface a genuine triable issue to obtain (at least conditional) leave.")
@@ -95,10 +99,15 @@ def check_order_37_leave_to_defend(
         ing = _ing("o37", title, Status.PASS, statute, Burden.ACCUSED,
                    "Leave granted (CONDITIONAL) — the defence is plausible but improbable; the court may grant leave on condition (e.g. deposit of the claim amount or part of it) under the Hubtown tier.", auth,
                    cure="Be prepared for a condition (deposit/security); a plausible-but-improbable defence earns conditional, not unconditional, leave.")
-    else:
+    elif (discloses_real_or_triable_defence is False
+          and defence_frivolous_or_sham is False
+          and defence_plausible_but_improbable is False):
         ing = _ing("o37", title, Status.FAIL, statute, Burden.ACCUSED,
                    "Leave refused — no real or triable defence is disclosed, and the defence is not even plausible-but-improbable; the plaintiff is entitled to judgment.", auth,
                    cure="Demonstrate a triable issue or at least a plausible defence; otherwise the summary suit proceeds to decree.")
+    else:
+        ing = _ing("o37", title, Status.UNKNOWN, statute, Burden.ACCUSED,
+                   "Need: does the defence disclose a real/triable issue, or is it frivolous/sham, or merely plausible-but-improbable?", auth)
     notes = [
         "The Hubtown tiers: substantial defence -> unconditional leave; plausible-but-improbable -> conditional leave (deposit); frivolous/sham or facts admitted -> leave refused and judgment for the plaintiff.",
         "Leave is the rule and refusal the exception; a triable issue must be genuinely shown, not merely asserted.",
@@ -119,10 +128,7 @@ def check_order_38_rule_5_attachment_before_judgment(
     statute = "Order 38 Rule 5, CPC 1908"
     title = "Attachment before judgment warranted"
 
-    if intent_to_obstruct_or_delay_execution is None:
-        ing = _ing("o38r5", title, Status.UNKNOWN, statute, Burden.COMPLAINANT,
-                   "Need: is the defendant, with intent to obstruct or delay execution of any decree, about to dispose of or remove property?", auth)
-    elif not intent_to_obstruct_or_delay_execution:
+    if intent_to_obstruct_or_delay_execution is False:
         ing = _ing("o38r5", title, Status.FAIL, statute, Burden.COMPLAINANT,
                    "Not made out — Order 38 Rule 5 is a drastic, extraordinary power requiring proof that the defendant is acting WITH INTENT to obstruct/delay execution; mere shifting of business premises or removal of machinery is not, by itself, a ground.", auth,
                    cure="Plead and substantiate the defendant's intent to defeat/delay any decree (not mere ordinary dealing with property); the power is exercised sparingly and strictly within the Rule.")
@@ -130,6 +136,9 @@ def check_order_38_rule_5_attachment_before_judgment(
         ing = _ing("o38r5", title, Status.FAIL, statute, Burden.COMPLAINANT,
                    "Not made out — intent is alleged but there is no act of disposing of / removing property from the court's jurisdiction; both limbs are required.", auth,
                    cure="Show the concrete act (disposal/removal of property) coupled with the obstructive intent.")
+    elif intent_to_obstruct_or_delay_execution is None or about_to_dispose_of_or_remove_property is None:
+        ing = _ing("o38r5", title, Status.UNKNOWN, statute, Burden.COMPLAINANT,
+                   "Need: is the defendant, with intent to obstruct or delay execution of any decree, about to dispose of or remove property?", auth)
     else:
         ing = _ing("o38r5", title, Status.PASS, statute, Burden.COMPLAINANT,
                    "Made out — the defendant is about to dispose of / remove property WITH intent to obstruct or delay execution of a decree; attachment before judgment may issue (the defendant may furnish security in lieu).", auth)
@@ -161,6 +170,9 @@ def check_section_47_execution_objection(
         ing = _ing("s47", title, Status.FAIL, statute, Burden.ACCUSED,
                    "Not entertainable — the executing court cannot go behind the decree. A decree merely erroneous in law or on facts must be executed; the remedy is appeal/revision, not a s.47 objection.", auth,
                    cure="An execution objection lies only against a nullity, not an erroneous decree; pursue the appellate/revisional remedy instead.")
+    elif nullity_appears_on_face_of_record is None:
+        ing = _ing("s47", title, Status.UNKNOWN, statute, Burden.ACCUSED,
+                   "Nullity is alleged — need: does the want of inherent jurisdiction appear on the face of the record?", auth)
     elif nullity_appears_on_face_of_record:
         ing = _ing("s47", title, Status.PASS, statute, Burden.ACCUSED,
                    "Entertainable — where the decree is a nullity for want of inherent jurisdiction and the defect appears on the face of the record, the executing court may refuse to execute it.", auth)

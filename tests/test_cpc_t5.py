@@ -37,6 +37,14 @@ class TestOrder40Rule1Receiver(unittest.TestCase):
         r = cpc.check_order_40_rule_1_receiver(None, None, None)
         self.assertEqual(r.verdict, Verdict.NEEDS_INFO)
 
+    def test_first_three_true_last_two_unknown_needs_info(self):
+        r = cpc.check_order_40_rule_1_receiver(True, True, True)
+        self.assertEqual(r.verdict, Verdict.NEEDS_INFO)
+
+    def test_core_unknown_with_one_false_refused(self):
+        r = cpc.check_order_40_rule_1_receiver(None, False, True)
+        self.assertEqual(r.verdict, Verdict.NOT_MADE_OUT)
+
 
 class TestOrder41Rule27AdditionalEvidence(unittest.TestCase):
     def test_court_requires_admissible(self):
@@ -58,6 +66,10 @@ class TestOrder41Rule27AdditionalEvidence(unittest.TestCase):
 
     def test_unknown(self):
         r = cpc.check_order_41_rule_27_additional_evidence()
+        self.assertEqual(r.verdict, Verdict.NEEDS_INFO)
+
+    def test_one_false_others_unknown_needs_info(self):
+        r = cpc.check_order_41_rule_27_additional_evidence(False)
         self.assertEqual(r.verdict, Verdict.NEEDS_INFO)
 
 
@@ -103,6 +115,10 @@ class TestSection34Interest(unittest.TestCase):
 
     def test_unknown(self):
         r = cpc.check_section_34_interest(None)
+        self.assertEqual(r.verdict, Verdict.NEEDS_INFO)
+
+    def test_over_6pct_commercial_unknown_needs_info(self):
+        r = cpc.check_section_34_interest(True, True)
         self.assertEqual(r.verdict, Verdict.NEEDS_INFO)
 
 

@@ -14,7 +14,7 @@ from __future__ import annotations
 
 from typing import List, Optional
 
-from ..types import Burden, IngredientResult, Status
+from ..types import Burden, IngredientResult, SectionResult, Status
 from .provisions import _gate, _ing
 
 
@@ -35,12 +35,9 @@ def check_order_40_rule_1_receiver(
     statute = "Order 40 Rule 1, CPC 1908"
     ings: List[IngredientResult] = []
 
-    if just_and_convenient is None or strong_prima_facie_case is None or real_danger_to_property is None:
-        ings.append(_ing("recv", "Receiver — five-Ps satisfied", Status.UNKNOWN, statute, Burden.COMPLAINANT,
-                         "Need the core limbs: is it just and convenient; is there a strong prima facie case; is there real danger to the property?", auth))
-        return _gate("Order 40 Rule 1, CPC 1908", ings)
-
     def limb(key, title, value, fail_reason, cure):
+        if value is None:
+            return _ing(key, title, Status.UNKNOWN, statute, Burden.COMPLAINANT, f"Not stated: {title.lower()}.", auth)
         if value:
             return _ing(key, title, Status.PASS, statute, Burden.COMPLAINANT, f"{title} — satisfied.", auth)
         return _ing(key, title, Status.FAIL, statute, Burden.COMPLAINANT, fail_reason, auth, cure=cure)
@@ -54,20 +51,12 @@ def check_order_40_rule_1_receiver(
     ings.append(limb("danger", "Real danger to the property", real_danger_to_property,
                      "No real danger / emergency demanding immediate action — receivership is not granted merely because possession is disputed.",
                      "Show concrete danger of waste, alienation or loss requiring immediate protection of the property."))
-    if no_less_drastic_remedy_adequate is False:
-        ings.append(_ing("lastresort", "No less drastic remedy adequate", Status.FAIL, statute, Burden.COMPLAINANT,
-                         "A less drastic remedy (injunction, security, attachment) would adequately protect the property — receivership, the harshest remedy, is not warranted.", auth,
-                         cure="Receivership is a last resort; if an injunction or security suffices, seek that instead."))
-    elif no_less_drastic_remedy_adequate is True:
-        ings.append(_ing("lastresort", "No less drastic remedy adequate", Status.PASS, statute, Burden.COMPLAINANT,
-                         "No less drastic remedy would adequately protect the property.", auth))
-    if applicant_conduct_fair is False:
-        ings.append(_ing("clean", "Applicant's conduct fair (clean hands)", Status.FAIL, statute, Burden.COMPLAINANT,
-                         "The applicant does not come with clean hands / has not acted fairly — an equitable, discretionary remedy is refused.", auth,
-                         cure="Receivership is equitable; approach with clean hands and without delay or suppression."))
-    elif applicant_conduct_fair is True:
-        ings.append(_ing("clean", "Applicant's conduct fair (clean hands)", Status.PASS, statute, Burden.COMPLAINANT,
-                         "The applicant has acted fairly and comes with clean hands.", auth))
+    ings.append(limb("lastresort", "No less drastic remedy adequate", no_less_drastic_remedy_adequate,
+                     "A less drastic remedy (injunction, security, attachment) would adequately protect the property — receivership, the harshest remedy, is not warranted.",
+                     "Receivership is a last resort; if an injunction or security suffices, seek that instead."))
+    ings.append(limb("clean", "Applicant's conduct fair (clean hands)", applicant_conduct_fair,
+                     "The applicant does not come with clean hands / has not acted fairly — an equitable, discretionary remedy is refused.",
+                     "Receivership is equitable; approach with clean hands and without delay or suppression."))
     notes = [
         "Receivership is one of the harshest remedies and rests in the sound judicial discretion of the court (Krishnaswamy Chetty).",
         "The 'five Ps': appointment must be just and convenient; a strong prima facie case; real danger to the property; no less drastic remedy adequate; and the applicant's own fair conduct.",
@@ -92,16 +81,16 @@ def check_order_41_rule_27_additional_evidence(
                could_not_be_produced_despite_due_diligence,
                appellate_court_requires_it_to_pronounce_judgment]
 
-    if all(g is None for g in grounds):
-        ing = _ing("o41r27", title, Status.UNKNOWN, statute, Burden.COMPLAINANT,
-                   "Need a Rule 27 ground: (a) the lower court wrongly refused the evidence; (aa) it could not be produced despite due diligence; or (b) the appellate court itself requires it to pronounce judgment.", auth)
-    elif any(g is True for g in grounds):
+    if any(g is True for g in grounds):
         ing = _ing("o41r27", title, Status.PASS, statute, Burden.COMPLAINANT,
                    "Admissible — a ground under Order 41 Rule 27 is made out (wrongful refusal below / due-diligence impossibility / the appellate court's own need to pronounce judgment). The discretion is judicial and exercised sparingly.", auth)
-    else:
+    elif all(g is False for g in grounds):
         ing = _ing("o41r27", title, Status.FAIL, statute, Burden.COMPLAINANT,
                    "Not admissible — none of the Rule 27 grounds is met. Parties have no right to lead additional evidence in appeal; it cannot be used to fill a lacuna or patch up a weak case, and does not apply where the record already permits a satisfactory judgment.", auth,
                    cure="Bring the application squarely within a Rule 27 ground; mere usefulness or oversight at trial is not enough.")
+    else:
+        ing = _ing("o41r27", title, Status.UNKNOWN, statute, Burden.COMPLAINANT,
+                   "Need a Rule 27 ground: (a) the lower court wrongly refused the evidence; (aa) it could not be produced despite due diligence; or (b) the appellate court itself requires it to pronounce judgment.", auth)
     notes = [
         "The appellate court should not ordinarily travel outside the record; Order 41 Rule 27 is an exception confined to its own grounds (Ibrahim Uddin).",
         "Additional evidence is not a matter of right, is used sparingly, and may not be allowed merely to enable a party to fill up a lacuna or improve a weak case.",
@@ -167,10 +156,17 @@ def check_section_34_interest(
         ing = _ing("s34", title, Status.FAIL, statute, Burden.COURT,
                    "Not attracted — s.34 interest runs only on the 'principal sum adjudged'; absent a money decree there is no s.34 basis for interest.", auth,
                    cure="s.34 applies to money decrees; for other claims, interest (if any) rests on the contract or the substantive law, not s.34.")
-    elif future_interest_rate_exceeds_6pct and not is_commercial_transaction:
-        ing = _ing("s34", title, Status.FAIL, statute, Burden.COURT,
-                   "Future (post-decree) interest exceeds the statutory ceiling — for a non-commercial transaction, interest from the date of decree to payment may not exceed 6% p.a. under the proviso to s.34(1).", auth,
-                   cure="Reduce future interest to the 6% p.a. ceiling, or establish that the liability arises out of a commercial transaction (to which the higher contractual/market rate proviso applies).")
+    elif future_interest_rate_exceeds_6pct:
+        if is_commercial_transaction is None:
+            ing = _ing("s34", title, Status.UNKNOWN, statute, Burden.COURT,
+                       "Future (post-decree) interest exceeds 6% p.a. — need: does the liability arise out of a commercial transaction?", auth)
+        elif is_commercial_transaction:
+            ing = _ing("s34", title, Status.PASS, statute, Burden.COURT,
+                       "Awardable — interest may be granted on the principal sum adjudged; on a commercial transaction, future interest may exceed 6% p.a. up to the contractual/market rate.", auth)
+        else:
+            ing = _ing("s34", title, Status.FAIL, statute, Burden.COURT,
+                       "Future (post-decree) interest exceeds the statutory ceiling — for a non-commercial transaction, interest from the date of decree to payment may not exceed 6% p.a. under the proviso to s.34(1).", auth,
+                       cure="Reduce future interest to the 6% p.a. ceiling, or establish that the liability arises out of a commercial transaction (to which the higher contractual/market rate proviso applies).")
     else:
         ing = _ing("s34", title, Status.PASS, statute, Burden.COURT,
                    "Awardable — interest may be granted on the principal sum adjudged. Pendente-lite and future interest are in the court's discretion (de hors the contract); future interest is within the 6% p.a. ceiling (or higher, on a commercial transaction).", auth)

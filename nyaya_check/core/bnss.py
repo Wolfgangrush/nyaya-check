@@ -27,7 +27,7 @@ def complaint_limitation_ingredient(
 
     A complaint filed BEFORE the cause of action accrues is premature; one filed
     AFTER the window (default 1 month) is time-barred (subject to condonation).
-    s.138 NI Act carries its own special window via s.142(b) — the caller passes it in.
+    s.138 NI Act carries its own special window via s.142(1)(b) — the caller passes it in.
     """
     title = "Complaint within limitation"
     if cause_of_action_date is None or filing_date is None:
@@ -55,8 +55,9 @@ def complaint_limitation_ingredient(
             f"Complaint filed on {filing_date.isoformat()} is beyond the limitation window "
             f"(expired {window_end.isoformat()}; {delay} day(s) late).",
             authority=authority,
-            cure="File an application for condonation of delay showing sufficient cause (proviso to s.142(b) "
-                 "NI Act / s.514 BNSS); annex the explanation for each day of delay.",
+            cure="File an application for condonation/extension of delay showing sufficient cause (proviso to "
+                 "s.142(1)(b) NI Act for cheque complaints; s.519 BNSS for general offences); annex the "
+                 "explanation for each day of delay.",
         )
 
     return IngredientResult(
@@ -69,7 +70,7 @@ def complaint_limitation_ingredient(
 
 def complainant_locus_ingredient(
     is_payee_or_holder: Optional[bool],
-    statute: str = "s.142(a), NI Act 1881",
+    statute: str = "s.142(1)(a), NI Act 1881",
 ) -> IngredientResult:
     title = "Complainant has locus"
     if is_payee_or_holder is None:
@@ -84,7 +85,7 @@ def complainant_locus_ingredient(
         )
     return IngredientResult(
         "locus", title, Status.FAIL, statute, Burden.COMPLAINANT,
-        "Only the payee or holder in due course may complain under s.138 (s.142(a)).",
+        "Only the payee or holder in due course may complain under s.138 (s.142(1)(a)).",
         cure="Have the complaint filed by the payee/holder, or by a duly authorised representative with a "
              "proper power of attorney and averment of knowledge (A.C. Narayanan v. State of Maharashtra, "
              "(2014) 11 SCC 790).",

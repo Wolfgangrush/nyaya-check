@@ -45,6 +45,9 @@ def check_section_9_jurisdiction(
     elif not suit_of_civil_nature:
         ing = _ing("s9", "Civil court has jurisdiction (s.9)", Status.FAIL, statute, Burden.COURT,
                    "s.9 confers jurisdiction only over suits of a civil nature; this is not one.", auth)
+    elif cognizance_expressly_or_impliedly_barred is None:
+        ing = _ing("s9", "Civil court has jurisdiction (s.9)", Status.UNKNOWN, statute, Burden.COURT,
+                   "Suit is of a civil nature — need: is cognizance expressly or impliedly barred?", auth)
     elif cognizance_expressly_or_impliedly_barred:
         ing = _ing("s9", "Civil court has jurisdiction (s.9)", Status.FAIL, statute, Burden.COURT,
                    "Cognizance is expressly/impliedly barred — but ouster is never readily inferred, and the "
@@ -103,20 +106,26 @@ def check_section_11_res_judicata(
             "Direct Recruit Class II Engg. Officers' Assn v. State of Maharashtra, (1990) 2 SCC 715")
     statute = "s.11, CPC 1908"
     title = "No bar of res judicata (s.11)"
-    if former_suit_same_parties is None or finally_decided_by_competent_court is None:
+    if former_suit_same_parties is False or finally_decided_by_competent_court is False:
+        ing = _ing("s11", title, Status.PASS, statute, Burden.COURT,
+                   "s.11 not attracted on the facts given.", auth)
+    elif former_suit_same_parties is None or finally_decided_by_competent_court is None:
         ing = _ing("s11", title, Status.UNKNOWN, statute, Burden.COURT,
                    "Need: same parties? finally decided by a competent court? matter in issue / might-and-ought?",
                    auth)
-    elif (former_suit_same_parties and finally_decided_by_competent_court
-          and matter_directly_and_substantially_in_issue_in_former):
+    elif matter_directly_and_substantially_in_issue_in_former:
         ing = _ing("s11", title, Status.FAIL, statute, Burden.COURT,
                    "Barred by res judicata — the matter was directly and substantially in issue and finally "
                    "decided between the same parties by a competent court; it cannot be re-agitated.", auth)
-    elif (former_suit_same_parties and finally_decided_by_competent_court
-          and might_and_ought_to_have_been_raised):
+    elif might_and_ought_to_have_been_raised:
         ing = _ing("s11", title, Status.FAIL, statute, Burden.COURT,
                    "Barred by CONSTRUCTIVE res judicata — a matter that might and ought to have been raised in the "
                    "former proceeding is deemed to have been decided (Explanation IV).", auth)
+    elif (matter_directly_and_substantially_in_issue_in_former is None
+          or might_and_ought_to_have_been_raised is None):
+        ing = _ing("s11", title, Status.UNKNOWN, statute, Burden.COURT,
+                   "Need: was the matter directly and substantially in issue in the former suit, and/or might "
+                   "and ought it to have been raised (Explanation IV)?", auth)
     else:
         ing = _ing("s11", title, Status.PASS, statute, Burden.COURT,
                    "s.11 not attracted on the facts given.", auth)
@@ -180,11 +189,15 @@ def check_section_80_notice(
         ing = _ing("s80", title, Status.PASS, statute, Burden.COURT,
                    "Proceeding under the s.80(2) urgent-relief exception with leave of court. Note: no relief may "
                    "be granted without giving the Government a reasonable opportunity (proviso to s.80(2)).", auth)
-    else:
+    elif valid_notice_served is False and leave_for_urgent_relief_obtained is False:
         ing = _ing("s80", title, Status.FAIL, statute, Burden.COMPLAINANT,
                    "s.80(1) notice is a MANDATORY condition precedent to a suit against the Government / a public "
                    "officer; absent valid notice the suit is not maintainable.", auth,
                    cure="Serve a s.80(1) notice and wait two months, OR seek leave under s.80(2) for urgent relief.")
+    else:
+        ing = _ing("s80", title, Status.UNKNOWN, statute, Burden.COMPLAINANT,
+                   "Suit is against Government / a public officer — need: was a valid s.80(1) notice served, or "
+                   "was leave for urgent relief under s.80(2) obtained?", auth)
     return _gate("Section 80, CPC 1908", [ing])
 
 

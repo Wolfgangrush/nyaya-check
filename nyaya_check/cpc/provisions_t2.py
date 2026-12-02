@@ -119,19 +119,19 @@ def check_order_1_rule_10_party(
     auth = "Mumbai International Airport (P) Ltd v. Regency Convention Centre & Hotels (P) Ltd, (2010) 7 SCC 417"
     statute = "Order 1 Rule 10(2), CPC 1908"
     title = "Necessary or proper party"
-    if is_necessary_party is None and is_proper_party is None:
-        ing = _ing("party", title, Status.UNKNOWN, statute, Burden.COURT,
-                   "Need: is the person a necessary party (no effective decree without them) or a proper party (presence needed to completely and effectually adjudicate)?", auth)
-    elif is_necessary_party:
+    if is_necessary_party:
         ing = _ing("party", title, Status.PASS, statute, Burden.COURT,
                    "Necessary party — there must be a right to some relief against the person, and no effective decree can be passed in their absence; impleadment is required.", auth)
     elif is_proper_party:
         ing = _ing("party", title, Status.PASS, statute, Burden.COURT,
                    "Proper party — though no relief is claimed against them, their presence is necessary to completely and effectually adjudicate the questions in the suit; impleadment is permissible.", auth)
-    else:
+    elif is_necessary_party is False and is_proper_party is False:
         ing = _ing("party", title, Status.FAIL, statute, Burden.COURT,
                    "Neither a necessary nor a proper party — a person who is likely to secure a right/interest only after the suit is decided against the plaintiff is not entitled to be impleaded.", auth,
                    cure="Show either a right to relief against the person (necessary) or that their presence is needed to completely adjudicate the existing controversy (proper); a mere commercial/contingent interest is not enough.")
+    else:
+        ing = _ing("party", title, Status.UNKNOWN, statute, Burden.COURT,
+                   "Need: is the person a necessary party (no effective decree without them) or a proper party (presence needed to completely and effectually adjudicate)?", auth)
     notes = [
         "A plaintiff is dominus litis and cannot be compelled to add a party against whom no relief is sought, save where the person is a necessary party (MIAL).",
     ]
@@ -157,13 +157,22 @@ def check_order_2_rule_2_splitting(
     elif not later_suit_same_cause_of_action:
         ing = _ing("o2r2", title, Status.PASS, statute, Burden.ACCUSED,
                    "The cardinal requirement of Order 2 Rule 2 — same cause of action in both suits — is not met; the bar does not apply.", auth)
-    elif relief_omitted_in_former and not leave_of_court_obtained:
+    elif relief_omitted_in_former is None:
+        ing = _ing("o2r2", title, Status.UNKNOWN, statute, Burden.ACCUSED,
+                   "Same cause of action — need: was the relief now sued upon omitted in the former suit?", auth)
+    elif not relief_omitted_in_former:
+        ing = _ing("o2r2", title, Status.PASS, statute, Burden.ACCUSED,
+                   "Not barred — no relief was omitted in the former suit.", auth)
+    elif leave_of_court_obtained is None:
+        ing = _ing("o2r2", title, Status.UNKNOWN, statute, Burden.ACCUSED,
+                   "Relief was omitted in the former suit on the same cause of action — need: was leave of the court under Order 2 Rule 2(3) obtained?", auth)
+    elif leave_of_court_obtained:
+        ing = _ing("o2r2", title, Status.PASS, statute, Burden.ACCUSED,
+                   "Not barred — leave of the court under Order 2 Rule 2(3) was obtained for the relief now sued upon.", auth)
+    else:
         ing = _ing("o2r2", title, Status.FAIL, statute, Burden.ACCUSED,
                    "Barred — a person entitled to several reliefs on the same cause of action who omits (without the leave of the court) to sue for a relief shall not afterwards sue for the relief so omitted.", auth,
                    cure="The bar is absolute once same-cause-of-action + omission-without-leave are shown; relief lies only if leave under Order 2 Rule 2(3) had been obtained in the former suit. (A defendant pleading the bar must produce the former plaint — Gurbux Singh.)")
-    else:
-        ing = _ing("o2r2", title, Status.PASS, statute, Burden.ACCUSED,
-                   "Not barred — either no relief was omitted, or leave of the court under Order 2 Rule 2(3) was obtained for the relief now sued upon.", auth)
     notes = [
         "Order 2 Rule 2 prevents multiplicity of suits on the same cause of action; the burden of proving the bar is on the defendant, who must also produce the former plaint (Gurbux Singh).",
     ]
@@ -236,9 +245,10 @@ def check_first_appeal_section_96(
     decree_is_appealable: Optional[bool],
     is_consent_decree: Optional[bool] = None,
     below_small_cause_pecuniary_limit: Optional[bool] = None,
+    question_of_law: Optional[bool] = None,
 ) -> SectionResult:
     """MADE_OUT = a first appeal under s.96 lies. The bars are s.96(3) consent decree and
-    s.96(4) small-cause suits below the pecuniary limit."""
+    s.96(4) small-cause suits below the pecuniary limit (except on a question of law)."""
     auth = "Santosh Hazari v. Purushottam Tiwari (Dead) by LRs, (2001) 3 SCC 179"
     statute = "s.96 read with Order 41, CPC 1908"
     title = "First appeal lies under s.96"
@@ -254,9 +264,16 @@ def check_first_appeal_section_96(
                    "Barred by s.96(3) — no appeal lies from a decree passed by the court with the consent of parties.", auth,
                    cure="A consent decree is not appealable; the remedy is to challenge the compromise itself (Order 23 Rule 3 proviso).")
     elif below_small_cause_pecuniary_limit:
-        ing = _ing("s96", title, Status.FAIL, statute, Burden.COMPLAINANT,
-                   "Barred by s.96(4) — no appeal (except on a question of law) lies from a decree in a suit of small-cause nature below the prescribed pecuniary value.", auth,
-                   cure="Confine the appeal to a question of law, within the s.96(4) limit.")
+        if question_of_law is None:
+            ing = _ing("s96", title, Status.UNKNOWN, statute, Burden.COMPLAINANT,
+                       "Decree is in a suit of small-cause nature below the s.96(4) pecuniary limit — need: does the appeal raise a question of law?", auth)
+        elif question_of_law:
+            ing = _ing("s96", title, Status.PASS, statute, Burden.COMPLAINANT,
+                       "Appeal lies on a question of law — within the s.96(4) exception for small-cause suits below the pecuniary limit.", auth)
+        else:
+            ing = _ing("s96", title, Status.FAIL, statute, Burden.COMPLAINANT,
+                       "Barred by s.96(4) — no appeal (except on a question of law) lies from a decree in a suit of small-cause nature below the prescribed pecuniary value.", auth,
+                       cure="Confine the appeal to a question of law, within the s.96(4) limit.")
     else:
         ing = _ing("s96", title, Status.PASS, statute, Burden.COMPLAINANT,
                    "A first appeal lies — it is a valuable right and the whole case is open for rehearing on both fact and law.", auth)
@@ -295,7 +312,7 @@ def check_section_151_inherent_powers(
         ing = _ing("s151", title, Status.FAIL, statute, Burden.COMPLAINANT,
                    "Inherent power is not to be exercised routinely or merely for the asking; a routine/mala fide invocation (e.g. to delay or to fill an evidentiary lapse without cause) is refused.", auth,
                    cure="Show the application is bona fide and not a device to protract the trial; the power is used sparingly, subject to its limitations (K.K. Velusamy).")
-    elif needed_for_ends_of_justice_or_to_prevent_abuse:
+    elif needed_for_ends_of_justice_or_to_prevent_abuse and bona_fide_not_routine:
         ing = _ing("s151", title, Status.PASS, statute, Burden.COMPLAINANT,
                    "No express provision covers the matter and the order is needed to secure the ends of justice / prevent abuse of process — inherent power may be exercised, subject to its limitations.", auth)
     else:
