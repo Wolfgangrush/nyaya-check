@@ -14,7 +14,7 @@ from __future__ import annotations
 
 import json
 import re
-from typing import Callable, Optional, Protocol
+from typing import Callable, Protocol
 
 from .ni_act.facts import Section138Facts
 
